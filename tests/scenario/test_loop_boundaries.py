@@ -107,3 +107,24 @@ async def test_default_broker_denies_request_and_keeps_tool_pair_closed(make_con
     assert ctx.provider.requests[1].messages[-1] == Message("tool", [ToolResult("id", "approval needed", True)])
     assert ctx.session.status == "done"
     assert validate_tool_pairs(ctx.session.messages) == []
+
+
+@pytest.mark.asyncio
+async def test_token_budget_counts_cache_tokens_before_the_next_request(make_context):
+    async def tool(args, env):
+        return "ok"
+
+    response = ModelResponse(
+        Message("assistant", [ToolCall("id", "echo", {})]),
+        Usage(input_tokens=6, output_tokens=3, cache_read_tokens=1),
+        "tool_use",
+    )
+    ctx = make_context([response], tools=[Tool("echo", "Echo", {}, tool)])
+    ctx.limits = RunLimits(max_turns=50, max_tokens_budget=10)
+
+    await submit(ctx, "start")
+
+    assert len(ctx.provider.requests) == 1
+    assert ctx.session.status == "max_turns"
+    assert [checkpoint.status for checkpoint in ctx.store.checkpoints] == ["running"]
+    assert [status.status for status in ctx.store.status_updates] == ["max_turns"]

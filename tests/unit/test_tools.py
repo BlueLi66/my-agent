@@ -164,3 +164,21 @@ async def test_shell_cleanup_stops_running_child(workspace, trigger):
     # A leaked child would have written after the registry returned.
     await asyncio.sleep(2.5)
     assert not (workspace.workdir / "leaked").exists()
+
+
+def test_registry_rejects_duplicate_tool_names():
+    async def handle(args, env):
+        return "ok"
+
+    tool = Tool("echo", "Echo", {}, handle)
+    tools = ToolRegistry([tool])
+
+    with pytest.raises(ValueError, match="already registered"):
+        tools.register(tool)
+
+
+@pytest.mark.asyncio
+async def test_unknown_tool_returns_an_error_result(workspace):
+    result = await ToolRegistry().execute(ToolCall("id", "missing", {}), workspace)
+
+    assert result == ToolResult("id", "Unknown tool: missing", True)
