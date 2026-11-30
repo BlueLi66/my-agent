@@ -4,7 +4,7 @@
 > **v2 修订说明**：本方案已对齐参考仓库 `../learn-claude-code`（[SUMMARY.md](https://github.com/shareAI-lab/learn-claude-code/blob/main/SUMMARY.md)）真实的 **17 课主线（`s01`–`s17`）**，并结合对全机制集成原型 `s15_integrated_harness/code.py` 及 `s16_workflow_runtime` / `s17_goal_loop` 的源码分析，明确了重建边界与架构升级点。
 >
 > **已确认技术基线（阶段 B）**：
-> - 语言与环境：**Python 3.11+（本机 3.13.2）+ `asyncio` + `uv` 管理独立 `.venv` + `src/` 布局**
+> - 语言与环境：**Python 3.13（见 `.python-version` 与 `pyproject.toml`）+ `asyncio` + `uv` 管理独立 `.venv` + `src/` 布局**
 > - 核心依赖：**极简零框架路线（D1）**——仅保留 `anthropic>=0.25.0`、`python-dotenv`、`pyyaml`，测试使用 `pytest` / `pytest-asyncio`
 > - 流式输出：**M1 即原生接入**（通过 `Provider` 与 `EventBus` 推流式事件）
 > - 模型与配置：先接 **Anthropic SDK**，配置沿用分级 `.env`（支持 `ANTHROPIC_BASE_URL`、`FALLBACK_MODEL_ID`、`GOAL_EVALUATOR_MODEL_ID`），`provider` 层预留中立接口
@@ -133,6 +133,11 @@ my-agent/
     ├── unit/                       # 单模块规则、边界、编码、截断、Cron/Schema 校验
     └── scenario/                   # FakeProvider 跑完整多机制协同对话
 ```
+
+> [!NOTE]
+> 上表是目标结构而非当前全部文件。M2 已完成 `core/`、`provider/`、`tools/`、
+> `extensions/permission.py`、`extensions/user_hooks.py`、内存版 `persistence/store.py` 与 `cli/` 基础；
+> `extensions/todo.py` 等 M3–M4 模块、`extensions_extra/` 和 `cli/host_scheduler.py` 随对应里程碑落地。
 
 ---
 
@@ -642,6 +647,8 @@ assert fake.requests[1].messages[-1].blocks[0].content.startswith("def foo")
 ---
 
 ## 11. 设计日志模板 (`docs/design-log/NNNN-标题.md`)
+
+> 已落地的决策索引见 [`docs/design-log/README.md`](./design-log/README.md)。编号一旦分配不再复用。
 
 ```markdown
 # 0001 Todo 状态放在 State 而不是消息里
